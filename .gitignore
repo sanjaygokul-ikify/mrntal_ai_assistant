@@ -1,0 +1,42 @@
+# Data
+data/
+datasets/
+data/*.csv
+data/*.xlsx
+data/*.json
+
+# Models
+models/
+*.h5
+*.pt
+*.pth
+*.pkl
+*.keras
+*.gguf
+
+# Environment
+.env
+.env.*
+venv/
+__pycache__/
+*.pyc
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+
+# Build files
+build/
+dist/
+*.egg-info/
+
+# Logs & temp
+*.log
+tmp/
+
+# OS files
+.DS_Store
+Thumbs.db

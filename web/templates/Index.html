@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mental AI</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0f0f0f;
+      --bg2: #111111;
+      --bg3: #161616;
+      --border: #1e1e1e;
+      --border2: #242424;
+      --text: #e0e0e0;
+      --text2: #888;
+      --text3: #333;
+      --purple: #6d28d9;
+      --purple2: #a78bfa;
+      --green: #22c55e;
+      --orange: #f97316;
+    }
+
+    html,
+    body {
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background: var(--bg);
+      font-family: 'Inter', system-ui, sans-serif;
+      color: var(--text);
+    }
+
+    /* ── LAYOUT ── */
+    .app {
+      display: grid;
+      grid-template-rows: 48px 1fr;
+      grid-template-columns: 340px 1fr;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-name {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #d8d8d8;
+      letter-spacing: -0.02em;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.62rem;
+      color: var(--text3);
+      transition: color 0.3s;
+    }
+
+    .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #2a2a2a;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+
+    .dot.on {
+      background: var(--green);
+      box-shadow: 0 0 5px #22c55e88;
+    }
+
+    .dot.live {
+      background: var(--orange);
+      box-shadow: 0 0 6px #f9731688;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0.3
+      }
+    }
+
+    /* ── LEFT — CAMERA PANEL ── */
+    .cam-panel {
+      grid-column: 1;
+      grid-row: 2;
+      background: #0c0c0c;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .panel-label {
+      font-size: 0.56rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #252525;
+      flex-shrink: 0;
+    }
+
+    /* Camera video wrapper */
+    .cam-box {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0a0a0a;
+      border: 1px solid var(--border);
+    }
+
+    #video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transform: scaleX(-1);
+      /* mirror */
+    }
+
+    #face-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      transform: scaleX(-1);
+      /* mirror to match video */
+    }
+
+    /* Live pill */
+    .live-pill {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #000000bb;
+      border: 1px solid #f9731644;
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-size: 0.55rem;
+      font-weight: 600;
+      color: var(--orange);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      backdrop-filter: blur(4px);
+    }
+
+    /* Emotion overlay at bottom of cam */
+    .cam-badge {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(to top, #000000ee 0%, transparent 100%);
+      padding: 28px 12px 10px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+
+    .cam-emo-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transition: color 0.4s;
+    }
+
+    .cam-emo-conf {
+      font-size: 0.64rem;
+      color: #444;
+    }
+
+    /* Emotion meter bar */
+    .emo-meter {
+      flex-shrink: 0;
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .emo-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--purple2);
+      border-radius: 2px;
+      transition: width 0.5s ease, background 0.4s;
+    }
+
+    /* Feedback section */
+    .feedback-section {
+      flex-shrink: 0;
+    }
+
+    .fb-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .fb-btn {
+      flex: 1;
+      padding: 7px 10px;
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      color: #3a3a3a;
+      font-size: 0.72rem;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .fb-btn:hover {
+      background: #1a1a1a;
+      color: #666;
+      border-color: #2e2e2e;
+    }
+
+    .fb-btn.confirm {
+      border-color: #1a3a1a;
+    }
+
+    .fb-btn.confirm:hover {
+      color: #4ade80;
+      border-color: #2a4a2a;
+    }
+
+    select.fb-sel {
+      flex: 1;
+      padding: 7px 10px;
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      color: #3a3a3a;
+      font-size: 0.72rem;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23333'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+    }
+
+    .fb-saved {
+      font-size: 0.58rem;
+      color: #1a4a1a;
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    /* History strip */
+    .hist-label {
+      font-size: 0.54rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #1e1e1e;
+    }
+
+    .hist-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .htag {
+      font-size: 0.58rem;
+      color: #242424;
+      background: #111;
+      border: 1px solid #1a1a1a;
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+
+    .neg-note {
+      background: #110e17;
+      border: 1px solid #1d1428;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.68rem;
+      color: #3d2a5a;
+      line-height: 1.5;
+    }
+
+    /* ── RIGHT — CHAT PANEL ── */
+    .chat-panel {
+      grid-column: 2;
+      grid-row: 2;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* Messages scroll area */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 24px 0 8px;
+      scroll-behavior: smooth;
+    }
+
+    .messages::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    .messages::-webkit-scrollbar-thumb {
+      background: #1e1e1e;
+      border-radius: 3px;
+    }
+
+    /* Empty state */
+    .empty {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .empty-title {
+      font-size: 1rem;
+      font-weight: 500;
+      color: #222;
+    }
+
+    .empty-sub {
+      font-size: 0.75rem;
+      color: #1a1a1a;
+    }
+
+    /* Message groups */
+    .msg-group {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 0 20px 2px;
+    }
+
+    .msg-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 5px;
+    }
+
+    .etag {
+      font-size: 0.58rem;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 999px;
+      opacity: 0.7;
+    }
+
+    .msg-user {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 3px;
+    }
+
+    .bubble-user {
+      background: #171717;
+      border: 1px solid #252525;
+      border-radius: 14px 14px 4px 14px;
+      padding: 9px 14px;
+      font-size: 0.875rem;
+      line-height: 1.6;
+      color: #ccc;
+      max-width: 76%;
+      word-wrap: break-word;
+    }
+
+    .msg-ai {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      margin-bottom: 16px;
+    }
+
+    .ai-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #161626;
+      border: 1px solid #252540;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .bubble-ai {
+      font-size: 0.875rem;
+      line-height: 1.7;
+      color: #d0d0d0;
+      max-width: 80%;
+      word-wrap: break-word;
+      padding-top: 2px;
+    }
+
+    /* Typing indicator */
+    .typing-dots {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      padding: 4px 0;
+    }
+
+    .typing-dots span {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #333;
+      animation: typing 1.2s ease-in-out infinite;
+    }
+
+    .typing-dots span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .typing-dots span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes typing {
+
+      0%,
+      60%,
+      100% {
+        opacity: 0.2
+      }
+
+      30% {
+        opacity: 1
+      }
+    }
+
+    /* ── INPUT BAR ── */
+    .input-bar {
+      flex-shrink: 0;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      padding: 10px 20px 14px;
+    }
+
+    .input-inner {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .recent-strip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .recent-lbl {
+      font-size: 0.54rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #1e1e1e;
+    }
+
+    .rtag {
+      font-size: 0.58rem;
+      color: #262626;
+      background: #111;
+      border: 1px solid #1a1a1a;
+      border-radius: 4px;
+      padding: 1px 6px;
+      transition: color 0.3s;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    #msg-input {
+      flex: 1;
+      padding: 11px 16px;
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 12px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.15s;
+      caret-color: #666;
+    }
+
+    #msg-input:focus {
+      border-color: #2a2a2a;
+    }
+
+    #msg-input::placeholder {
+      color: #222;
+    }
+
+    .send-btn,
+    .clear-btn {
+      padding: 10px 14px;
+      background: #111;
+      border: 1px solid #1e1e1e;
+      border-radius: 10px;
+      color: #333;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .send-btn:hover,
+    .clear-btn:hover {
+      background: #161616;
+      color: #666;
+      border-color: #282828;
+    }
+
+    /* Emotion color map (used in JS) */
+  </style>
+</head>
+
+<body>
+  <div class="app">
+
+    
+    <header class="topbar">
+      <div class="brand">
+        <svg width="18" height="18" viewBox="0 0 100 100" fill="none">
+          <circle cx="50" cy="50" r="49" fill="#161622" stroke="#252540" stroke-width="1" />
+          <path d="M22,50 Q50,28 78,50 Q50,72 22,50Z" fill="none" stroke="#6d28d9" stroke-width="1.5" opacity="0.8" />
+          <circle cx="50" cy="50" r="10" fill="#6d28d9" opacity="0.9" />
+          <circle cx="50" cy="50" r="4.5" fill="#0f0f0f" />
+          <circle cx="50" cy="50" r="2" fill="#a78bfa" />
+        </svg>
+        <span class="brand-name">Mental AI</span>
+      </div>
+      <div class="status-bar">
+        <div class="status-item">
+          <div class="dot" id="dot-text"></div>
+          <span>text</span>
+        </div>
+        <div class="status-item">
+          <div class="dot" id="dot-face"></div>
+          <span>face</span>
+        </div>
+        <div class="status-item">
+          <div class="dot" id="dot-live"></div>
+          <span id="live-label">camera off</span>
+        </div>
+      </div>
+    </header>
+
+    
+    <aside class="cam-panel">
+      <div class="panel-label">Live Face</div>
+
+      <div class="cam-box">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="face-canvas"></canvas>
+        <div class="live-pill">● LIVE</div>
+        <div class="cam-badge">
+          <span class="cam-emo-name" id="cam-emo">😐 neutral</span>
+          <span class="cam-emo-conf" id="cam-conf">–</span>
+        </div>
+      </div>
+
+      
+      <div class="emo-meter">
+        <div class="emo-meter-fill" id="emo-meter-fill"></div>
+      </div>
+
+      
+      <div class="feedback-section">
+        <div class="fb-row">
+          <button class="fb-btn confirm" id="fb-confirm">✓ <span id="fb-confirm-label">neutral</span></button>
+          <select class="fb-sel" id="fb-select">
+            <option value="angry">angry</option>
+            <option value="disgust">disgust</option>
+            <option value="fear">fear</option>
+            <option value="happy">happy</option>
+            <option value="neutral">neutral</option>
+            <option value="sad">sad</option>
+            <option value="surprise">surprise</option>
+          </select>
+        </div>
+        <button class="fb-btn" id="fb-correct" style="width:100%;margin-top:6px">
+          ✗ correct → <span id="fb-correct-label">angry</span>
+        </button>
+        <div class="fb-saved" id="fb-saved"></div>
+      </div>
+
+      
+      <div id="hist-section" style="display:none">
+        <div class="hist-label">History</div>
+        <div class="hist-tags" id="hist-tags"></div>
+      </div>
+
+      <div class="neg-note" id="neg-note" style="display:none">
+        💜 You've been carrying a lot. I'm right here.
+      </div>
+    </aside>
+
+    
+    <main class="chat-panel">
+      <div class="messages" id="messages">
+        <div class="empty" id="empty-state">
+          <svg width="28" height="28" viewBox="0 0 100 100" fill="none" style="opacity:0.1">
+            <circle cx="50" cy="50" r="49" fill="#161622" stroke="#6d28d9" stroke-width="1" />
+            <path d="M22,50 Q50,28 78,50 Q50,72 22,50Z" fill="none" stroke="#6d28d9" stroke-width="2" opacity="0.5" />
+            <circle cx="50" cy="50" r="10" fill="#6d28d9" opacity="0.5" />
+          </svg>
+          <div class="empty-title">How are you feeling today?</div>
+          <div class="empty-sub">I'm here — just start typing.</div>
+        </div>
+      </div>
+
+      <div class="input-bar">
+        <div class="input-inner">
+          <div class="recent-strip" id="recent-strip"></div>
+          <div class="input-row">
+            <input id="msg-input" type="text" placeholder="Message Mental AI  ↵" autocomplete="off" />
+            <button class="send-btn" id="send-btn">↑</button>
+            <button class="clear-btn" id="clear-btn">⊘</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // ─────────────────────────────────────────────
+    // CONSTANTS
+    // ─────────────────────────────────────────────
+    const EMOTION_COLORS = {
+      happy: '#4ade80', joy: '#4ade80',
+      sad: '#60a5fa', fear: '#a78bfa',
+      angry: '#f87171', disgust: '#fb923c',
+      neutral: '#525252', surprise: '#fbbf24',
+      love: '#f472b6',
+    };
+    const EMOTION_EMOJIS = {
+      happy: '😊', sad: '😢', angry: '😠', fear: '😨',
+      neutral: '😐', surprise: '😲', disgust: '🤢', love: '❤️', joy: '✨',
+    };
+
+    // ─────────────────────────────────────────────
+    // STATE
+    // ─────────────────────────────────────────────
+    let currentEmotion = 'neutral';
+    let currentConf = 0.0;
+    let lastFrame = null;    // latest base64 frame
+    let emotionHistory = [];
+    let chatHistory = [];
+    let feedbackCount = 0;
+    let detecting = false;
+
+    // DOM refs
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('face-canvas');
+    const ctx = canvas.getContext('2d');
+    const camEmo = document.getElementById('cam-emo');
+    const camConf = document.getElementById('cam-conf');
+    const meterFill = document.getElementById('emo-meter-fill');
+    const dotLive = document.getElementById('dot-live');
+    const liveLabel = document.getElementById('live-label');
+    const fbConfirmBtn = document.getElementById('fb-confirm');
+    const fbConfirmLbl = document.getElementById('fb-confirm-label');
+    const fbCorrectBtn = document.getElementById('fb-correct');
+    const fbCorrectLbl = document.getElementById('fb-correct-label');
+    const fbSelect = document.getElementById('fb-select');
+    const fbSaved = document.getElementById('fb-saved');
+    const messagesDiv = document.getElementById('messages');
+    const emptyState = document.getElementById('empty-state');
+    const msgInput = document.getElementById('msg-input');
+    const sendBtn = document.getElementById('send-btn');
+    const clearBtn = document.getElementById('clear-btn');
+    const recentStrip = document.getElementById('recent-strip');
+    const histSection = document.getElementById('hist-section');
+    const histTags = document.getElementById('hist-tags');
+    const negNote = document.getElementById('neg-note');
+
+    // ─────────────────────────────────────────────
+    // WEBCAM STARTUP
+    // ─────────────────────────────────────────────
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: 640, height: 480, facingMode: 'user' },
+          audio: false
+        });
+        video.srcObject = stream;
+        video.onloadedmetadata = () => {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          dotLive.classList.add('live');
+          liveLabel.textContent = 'live · 😐 neutral';
+          startDetectionLoop();
+        };
+      } catch (e) {
+        console.error('Camera error:', e);
+        liveLabel.textContent = 'camera denied';
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    // CAPTURE FRAME as base64
+    // ─────────────────────────────────────────────
+    function captureFrame() {
+      if (video.readyState < 2) return null;
+      const off = document.createElement('canvas');
+      // Mirror-flip for correct orientation before sending to Python
+      off.width = 320;
+      off.height = 240;
+      const c = off.getContext('2d');
+      c.translate(320, 0);
+      c.scale(-1, 1);
+      c.drawImage(video, 0, 0, 320, 240);
+      return off.toDataURL('image/jpeg', 0.75);
+    }
+
+    // ─────────────────────────────────────────────
+    // DRAW BOUNDING BOX ON CANVAS
+    // ─────────────────────────────────────────────
+    function drawBox(faces, emotion, conf) {
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (!faces || faces.length === 0) return;
+
+      const color = EMOTION_COLORS[emotion] || '#525252';
+      const [x, y, w, h] = faces[0];
+
+      // Scale from 320x240 capture to actual video size
+      const sx = canvas.width / 320;
+      const sy = canvas.height / 240;
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x * sx, y * sy, w * sx, h * sy);
+
+      // Label background
+      const label = `${emotion}  ${Math.round(conf * 100)}%`;
+      ctx.font = '13px Inter, sans-serif';
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = color;
+      ctx.fillRect(x * sx, y * sy - 24, tw + 14, 22);
+
+      // Label text
+      ctx.fillStyle = '#fff';
+      ctx.fillText(label, x * sx + 7, y * sy - 7);
+    }
+
+    // ─────────────────────────────────────────────
+    // DETECTION LOOP — sends frame to Flask every 300ms
+    // ─────────────────────────────────────────────
+    async function sendFrame() {
+      if (detecting) return;
+      const frame = captureFrame();
+      if (!frame) return;
+      lastFrame = frame;
+      detecting = true;
+
+      try {
+        const res = await fetch('/api/detect_face', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ frame })
+        });
+        const data = await res.json();
+
+        currentEmotion = data.emotion || 'neutral';
+        currentConf = data.confidence || 0.0;
+        const faces = data.faces || [];
+
+        // Draw box on canvas
+        drawBox(faces, currentEmotion, currentConf);
+
+        // Update UI
+        updateEmotionUI(currentEmotion, currentConf);
+
+      } catch (e) {
+        // server not reachable yet — silently retry
+      } finally {
+        detecting = false;
+      }
+    }
+
+    function startDetectionLoop() {
+      setInterval(sendFrame, 320); // ~3 fps to Python, visuals run at native fps
+    }
+
+    // ─────────────────────────────────────────────
+    // UPDATE EMOTION UI
+    // ─────────────────────────────────────────────
+    function updateEmotionUI(emotion, conf) {
+      const color = EMOTION_COLORS[emotion] || '#525252';
+      const emoji = EMOTION_EMOJIS[emotion] || '😐';
+
+      camEmo.textContent = `${emoji} ${emotion}`;
+      camEmo.style.color = color;
+      camConf.textContent = `${Math.round(conf * 100)}%`;
+
+      meterFill.style.width = `${Math.round(conf * 100)}%`;
+      meterFill.style.background = color;
+
+      dotLive.style.background = color;
+      dotLive.style.boxShadow = `0 0 6px ${color}88`;
+      liveLabel.textContent = `live · ${emoji} ${emotion}`;
+      liveLabel.style.color = color;
+
+      fbConfirmLbl.textContent = emotion;
+
+      // Update select — remove current emotion option
+      Array.from(fbSelect.options).forEach(o => {
+        o.style.display = (o.value === emotion) ? 'none' : '';
+      });
+      fbCorrectLbl.textContent = fbSelect.value;
+    }
+
+    // ─────────────────────────────────────────────
+    // FEEDBACK
+    // ─────────────────────────────────────────────
+    fbSelect.addEventListener('change', () => {
+      fbCorrectLbl.textContent = fbSelect.value;
+    });
+
+    async function sendFeedback(emotion) {
+      try {
+        await fetch('/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ emotion, frame: lastFrame })
+        });
+        feedbackCount++;
+        fbSaved.textContent = `✓ saved as "${emotion}" · ${feedbackCount} total`;
+        setTimeout(() => fbSaved.textContent = '', 3000);
+      } catch (e) { }
+    }
+
+    fbConfirmBtn.addEventListener('click', () => sendFeedback(currentEmotion));
+    fbCorrectBtn.addEventListener('click', () => {
+      const corrected = fbSelect.value;
+      sendFeedback(corrected);
+      currentEmotion = corrected;
+      currentConf = 1.0;
+      updateEmotionUI(corrected, 1.0);
+    });
+
+    // ─────────────────────────────────────────────
+    // HISTORY + NEG NOTE
+    // ─────────────────────────────────────────────
+    function updateHistory() {
+      if (emotionHistory.length === 0) {
+        histSection.style.display = 'none';
+        return;
+      }
+      histSection.style.display = 'block';
+      histTags.innerHTML = emotionHistory.slice(-8).map(e =>
+        `<span class="htag">${EMOTION_EMOJIS[e] || '😐'} ${e}</span>`
+      ).join('');
+
+      const negCount = emotionHistory.slice(-5)
+        .filter(e => ['sad', 'angry', 'fear', 'disgust'].includes(e)).length;
+      negNote.style.display = negCount >= 3 ? 'block' : 'none';
+    }
+
+    function updateRecentStrip() {
+      if (emotionHistory.length === 0) {
+        recentStrip.innerHTML = '';
+        return;
+      }
+      recentStrip.innerHTML =
+        '<span class="recent-lbl">Recent</span>' +
+        emotionHistory.slice(-6).map(e =>
+          `<span class="rtag">${EMOTION_EMOJIS[e] || '😐'} ${e}</span>`
+        ).join('');
+    }
+
+    // ─────────────────────────────────────────────
+    // CHAT — add message to DOM
+    // ─────────────────────────────────────────────
+    function addMessage(entry) {
+      emptyState.style.display = 'none';
+
+      const color = e => EMOTION_COLORS[e] || '#525252';
+      let tagsHtml = '';
+      if (entry.text_emotion) {
+        const c = color(entry.text_emotion);
+        tagsHtml += `<span class="etag" style="background:${c}18;border:1px solid ${c}30;color:${c}">
+      text · ${entry.text_emotion} ${Math.round((entry.text_conf || 0) * 100)}%</span>`;
+      }
+      if (entry.face_emotion && entry.face_conf >= 0.4) {
+        const c = color(entry.face_emotion);
+        tagsHtml += `<span class="etag" style="background:${c}18;border:1px solid ${c}30;color:${c}">
+      face · ${entry.face_emotion} ${Math.round((entry.face_conf || 0) * 100)}%</span>`;
+      }
+      if (entry.fused) {
+        const c = color(entry.fused);
+        tagsHtml += `<span class="etag" style="background:${c}20;border:1px solid ${c}44;color:${c}">
+      ◎ ${entry.fused}</span>`;
+      }
+
+      const div = document.createElement('div');
+      div.className = 'msg-group';
+      div.innerHTML = `
+    ${tagsHtml ? `<div class="msg-tags">${tagsHtml}</div>` : ''}
+    <div class="msg-user">
+      <div class="bubble-user">${escHtml(entry.user)}</div>
+    </div>
+    <div class="msg-ai">
+      <div class="ai-avatar">
+        <svg width="11" height="11" viewBox="0 0 100 100" fill="none">
+          <path d="M22,50 Q50,28 78,50 Q50,72 22,50Z"
+                fill="none" stroke="#6d28d9" stroke-width="3.5"/>
+          <circle cx="50" cy="50" r="9" fill="#6d28d9"/>
+        </svg>
+      </div>
+      <div class="bubble-ai" id="ai-${entry.id}">
+        <div class="typing-dots">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>`;
+      messagesDiv.appendChild(div);
+      scrollBottom();
+
+      // Animate reply in after tiny delay
+      setTimeout(() => {
+        const el = document.getElementById(`ai-${entry.id}`);
+        if (el) el.textContent = entry.ai;
+        scrollBottom();
+      }, 400);
+    }
+
+    function addTyping() {
+      const d = document.createElement('div');
+      d.id = 'typing-indicator';
+      d.className = 'msg-group';
+      d.innerHTML = `
+    <div class="msg-ai">
+      <div class="ai-avatar">
+        <svg width="11" height="11" viewBox="0 0 100 100" fill="none">
+          <path d="M22,50 Q50,28 78,50 Q50,72 22,50Z"
+                fill="none" stroke="#6d28d9" stroke-width="3.5"/>
+          <circle cx="50" cy="50" r="9" fill="#6d28d9"/>
+        </svg>
+      </div>
+      <div class="bubble-ai">
+        <div class="typing-dots"><span></span><span></span><span></span></div>
+      </div>
+    </div>`;
+      messagesDiv.appendChild(d);
+      scrollBottom();
+    }
+    function removeTyping() {
+      const el = document.getElementById('typing-indicator');
+      if (el) el.remove();
+    }
+
+    function scrollBottom() {
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+    function escHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // ─────────────────────────────────────────────
+    // SEND MESSAGE
+    // ─────────────────────────────────────────────
+    let msgId = 0;
+
+    async function sendMessage() {
+      const text = msgInput.value.trim();
+      if (!text) return;
+      msgInput.value = '';
+
+      const id = ++msgId;
+      const entry = {
+        id, user: text,
+        face_emotion: currentEmotion,
+        face_conf: currentConf,
+        ai: '', fused: '', text_emotion: null, text_conf: 0,
+      };
+
+      // Show user message + typing immediately
+      addTyping();
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text,
+            face_emotion: currentEmotion,
+            face_conf: currentConf,
+            emotion_history: emotionHistory,
+          })
+        });
+        const data = await res.json();
+
+        entry.ai = data.reply || '…';
+        entry.fused = data.fused || 'neutral';
+        entry.text_emotion = data.text_emotion;
+        entry.text_conf = data.text_conf || 0;
+        entry.face_emotion = data.face_emotion;
+        entry.face_conf = data.face_conf || 0;
+
+      } catch (e) {
+        entry.ai = "Sorry, I couldn't reach the server. Is it running?";
+        entry.fused = 'neutral';
+      }
+
+      removeTyping();
+      chatHistory.push(entry);
+
+      if (entry.fused) {
+        emotionHistory.push(entry.fused);
+        updateHistory();
+        updateRecentStrip();
+      }
+
+      addMessage(entry);
+    }
+
+    // ─────────────────────────────────────────────
+    // CLEAR CHAT
+    // ─────────────────────────────────────────────
+    function clearChat() {
+      chatHistory = [];
+      emotionHistory = [];
+      messagesDiv.innerHTML = '';
+      messagesDiv.appendChild(emptyState);
+      emptyState.style.display = 'flex';
+      recentStrip.innerHTML = '';
+      histSection.style.display = 'none';
+      negNote.style.display = 'none';
+    }
+
+    // ─────────────────────────────────────────────
+    // CHECK SERVER STATUS
+    // ─────────────────────────────────────────────
+    async function checkStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        if (data.text_model) document.getElementById('dot-text').classList.add('on');
+        if (data.face_model) document.getElementById('dot-face').classList.add('on');
+      } catch (e) { }
+    }
+
+    // ─────────────────────────────────────────────
+    // EVENT LISTENERS
+    // ─────────────────────────────────────────────
+    sendBtn.addEventListener('click', sendMessage);
+    clearBtn.addEventListener('click', clearChat);
+    msgInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    // ─────────────────────────────────────────────
+    // INIT
+    // ─────────────────────────────────────────────
+    checkStatus();
+    startCamera();
+  </script>
+</body>
+
+</html>
